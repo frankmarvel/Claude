@@ -1,0 +1,11 @@
+{
+  "id": "claude-ai-assistant",
+  "name": "Claude AI Assistant",
+  "version": "1.0.0",
+  "minAppVersion": "0.15.0",
+  "description": "Integrates Claude AI into Obsidian for note summarization, Q&A, and content generation.",
+  "author": "frankmarvel",
+  "authorUrl": "https://github.com/frankmarvel",
+  "fundingUrl": "",
+  "isDesktopOnly": false
+}
