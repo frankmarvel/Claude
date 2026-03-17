@@ -5,6 +5,7 @@ import Toolbar from "./components/Toolbar";
 import NoteEditor from "./components/NoteEditor";
 import NotePreview from "./components/NotePreview";
 import AIPanel from "./components/AIPanel";
+import ImageTo3D from "./components/ImageTo3D";
 import SettingsModal from "./components/SettingsModal";
 import type { ViewMode, AppSettings } from "./types";
 
@@ -42,6 +43,7 @@ export default function App() {
 
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [aiOpen, setAiOpen] = useState(false);
+  const [image3DOpen, setImage3DOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
 
@@ -89,6 +91,8 @@ export default function App() {
         onNewNote={handleNewNote}
         onToggleAI={() => setAiOpen((v) => !v)}
         aiOpen={aiOpen}
+        onToggleImage3D={() => setImage3DOpen((v) => !v)}
+        image3DOpen={image3DOpen}
         onToggleSettings={() => setSettingsOpen(true)}
       />
 
@@ -138,6 +142,13 @@ export default function App() {
             activeNote={activeNote}
             settings={settings}
             onClose={() => setAiOpen(false)}
+          />
+        )}
+
+        {image3DOpen && (
+          <ImageTo3D
+            settings={settings}
+            onClose={() => setImage3DOpen(false)}
           />
         )}
       </div>

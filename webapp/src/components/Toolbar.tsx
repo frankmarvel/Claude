@@ -6,6 +6,8 @@ interface ToolbarProps {
   onNewNote: () => void;
   onToggleAI: () => void;
   aiOpen: boolean;
+  onToggleImage3D?: () => void;
+  image3DOpen?: boolean;
   onToggleSettings: () => void;
 }
 
@@ -15,6 +17,8 @@ export default function Toolbar({
   onNewNote,
   onToggleAI,
   aiOpen,
+  onToggleImage3D,
+  image3DOpen,
   onToggleSettings,
 }: ToolbarProps) {
   return (
@@ -95,6 +99,23 @@ export default function Toolbar({
           </svg>
           AI
         </button>
+
+        {onToggleImage3D && (
+          <button
+            className={`toolbar-btn ${image3DOpen ? "toolbar-btn--active" : ""}`}
+            onClick={onToggleImage3D}
+            title="Image to 3D model converter"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              <polyline points="7.5 4.21l6.5 3.75" />
+              <polyline points="7.5 19.79l6.5-3.75" />
+              <polyline points="3.5 8.5l8.5 5" />
+              <polyline points="20.5 8.5l-8.5 5" />
+            </svg>
+            3D
+          </button>
+        )}
 
         <button className="toolbar-btn" onClick={onToggleSettings} title="Settings">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
