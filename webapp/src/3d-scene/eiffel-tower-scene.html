@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paris - Eiffel Tower 3D Scene</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #000; font-family: Arial, sans-serif; }
+    canvas { display: block; }
+    #info {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #fff;
+      background: rgba(0,0,0,0.5);
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 24px;
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">Click & drag to orbit | Scroll to zoom | Paris, France</div>
+  <div id="loading">Loading 3D Scene...</div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // --- Scene setup ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87CEEB);
+    scene.fog = new THREE.FogExp2(0x87CEEB, 0.003);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 25, 80);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.target.set(0, 20, 0);
+    controls.maxPolarAngle = Math.PI / 2.1;
+    controls.minDistance = 20;
+    controls.maxDistance = 200;
+
+    // --- Lighting ---
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.5);
+    sunLight.position.set(50, 80, 30);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 300;
+    sunLight.shadow.camera.left = -100;
+    sunLight.shadow.camera.right = 100;
+    sunLight.shadow.camera.top = 100;
+    sunLight.shadow.camera.bottom = -100;
+    scene.add(sunLight);
+
+    const hemisphereLight = new THREE.HemisphereLight(0x87CEEB, 0x3a7d3a, 0.4);
+    scene.add(hemisphereLight);
+
+    // --- Materials ---
+    const towerMaterial = new THREE.MeshStandardMaterial({
+      color: 0x5c4a3a,
+      metalness: 0.6,
+      roughness: 0.5,
+    });
+
+    const waterMaterial = new THREE.MeshStandardMaterial({
+      color: 0x3a9e8f,
+      metalness: 0.3,
+      roughness: 0.2,
+      transparent: true,
+      opacity: 0.85,
+    });
+
+    const grassMaterial = new THREE.MeshStandardMaterial({
+      color: 0x4a8c3f,
+      roughness: 0.9,
+    });
+
+    const pathMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc4b69c,
+      roughness: 0.8,
+    });
+
+    const boatHullMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf5f5f0,
+      roughness: 0.4,
+    });
+
+    const bridgeMaterial = new THREE.MeshStandardMaterial({
+      color: 0xb0a590,
+      roughness: 0.7,
+    });
+
+    // --- Eiffel Tower ---
+    function createEiffelTower() {
+      const tower = new THREE.Group();
+
+      // Four legs
+      const legGeom = new THREE.CylinderGeometry(0.3, 1.8, 25, 8);
+      const legPositions = [
+        [-6, 12.5, -6],
+        [6, 12.5, -6],
+        [-6, 12.5, 6],
+        [6, 12.5, 6],
+      ];
+      legPositions.forEach(([x, y, z]) => {
+        const leg = new THREE.Mesh(legGeom, towerMaterial);
+        leg.position.set(x, y, z);
+        // Tilt legs inward
+        const tiltAngle = 0.12;
+        leg.rotation.z = x > 0 ? -tiltAngle : tiltAngle;
+        leg.rotation.x = z > 0 ? -tiltAngle : tiltAngle;
+        leg.castShadow = true;
+        tower.add(leg);
+      });
+
+      // First platform
+      const platform1 = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 1, 14),
+        towerMaterial
+      );
+      platform1.position.y = 25;
+      platform1.castShadow = true;
+      tower.add(platform1);
+
+      // Middle section - four converging beams
+      const midLegGeom = new THREE.CylinderGeometry(0.2, 0.5, 20, 6);
+      const midLegPositions = [
+        [-3, 35, -3],
+        [3, 35, -3],
+        [-3, 35, 3],
+        [3, 35, 3],
+      ];
+      midLegPositions.forEach(([x, y, z]) => {
+        const leg = new THREE.Mesh(midLegGeom, towerMaterial);
+        leg.position.set(x, y, z);
+        const tiltAngle = 0.06;
+        leg.rotation.z = x > 0 ? -tiltAngle : tiltAngle;
+        leg.rotation.x = z > 0 ? -tiltAngle : tiltAngle;
+        leg.castShadow = true;
+        tower.add(leg);
+      });
+
+      // Second platform
+      const platform2 = new THREE.Mesh(
+        new THREE.BoxGeometry(7, 0.8, 7),
+        towerMaterial
+      );
+      platform2.position.y = 45;
+      platform2.castShadow = true;
+      tower.add(platform2);
+
+      // Upper section
+      const upperGeom = new THREE.CylinderGeometry(0.15, 1.5, 20, 8);
+      const upper = new THREE.Mesh(upperGeom, towerMaterial);
+      upper.position.y = 55;
+      upper.castShadow = true;
+      tower.add(upper);
+
+      // Top section
+      const topGeom = new THREE.CylinderGeometry(0.08, 0.4, 15, 6);
+      const top = new THREE.Mesh(topGeom, towerMaterial);
+      top.position.y = 72.5;
+      top.castShadow = true;
+      tower.add(top);
+
+      // Antenna/spire
+      const antennaGeom = new THREE.CylinderGeometry(0.03, 0.08, 8, 4);
+      const antenna = new THREE.Mesh(antennaGeom, towerMaterial);
+      antenna.position.y = 84;
+      tower.add(antenna);
+
+      // Cross braces between legs (first level)
+      const braceMat = towerMaterial;
+      for (let i = 0; i < 4; i++) {
+        const braceGeom = new THREE.CylinderGeometry(0.1, 0.1, 17, 4);
+        const brace = new THREE.Mesh(braceGeom, braceMat);
+        brace.position.y = 10;
+        if (i < 2) {
+          brace.rotation.z = Math.PI / 2;
+          brace.position.x = 0;
+          brace.position.z = i === 0 ? -6 : 6;
+        } else {
+          brace.rotation.z = Math.PI / 2;
+          brace.rotation.y = Math.PI / 2;
+          brace.position.z = 0;
+          brace.position.x = i === 2 ? -6 : 6;
+        }
+        tower.add(brace);
+      }
+
+      // Arch under first platform
+      const archShape = new THREE.Shape();
+      archShape.moveTo(-6, 0);
+      archShape.quadraticCurveTo(0, 6, 6, 0);
+      const archGeom = new THREE.ExtrudeGeometry(archShape, {
+        depth: 0.3,
+        bevelEnabled: false,
+      });
+      for (let side = 0; side < 4; side++) {
+        const arch = new THREE.Mesh(archGeom, towerMaterial);
+        arch.position.y = 18;
+        arch.rotation.y = (side * Math.PI) / 2;
+        if (side === 0) { arch.position.z = -6; }
+        else if (side === 1) { arch.position.x = 6; arch.position.z = 0; }
+        else if (side === 2) { arch.position.z = 6; }
+        else { arch.position.x = -6; arch.position.z = 0; }
+        tower.add(arch);
+      }
+
+      // Lattice detail lines
+      for (let h = 5; h < 25; h += 4) {
+        for (let side = 0; side < 4; side++) {
+          const lattice = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 0.08, 12),
+            towerMaterial
+          );
+          lattice.position.y = h;
+          if (side === 0) { lattice.position.z = -6; lattice.rotation.y = 0; }
+          else if (side === 1) { lattice.position.x = 6; lattice.rotation.y = Math.PI / 2; }
+          else if (side === 2) { lattice.position.z = 6; }
+          else { lattice.position.x = -6; lattice.rotation.y = Math.PI / 2; }
+          tower.add(lattice);
+        }
+      }
+
+      tower.position.set(0, 0, -30);
+      return tower;
+    }
+
+    // --- Seine River ---
+    function createRiver() {
+      const riverGroup = new THREE.Group();
+
+      // River surface
+      const riverGeom = new THREE.PlaneGeometry(200, 30, 100, 20);
+      const river = new THREE.Mesh(riverGeom, waterMaterial);
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(0, 0.1, 25);
+      river.receiveShadow = true;
+      riverGroup.add(river);
+
+      // Riverbanks
+      const bankGeom = new THREE.BoxGeometry(200, 3, 5);
+
+      const nearBank = new THREE.Mesh(bankGeom, pathMaterial);
+      nearBank.position.set(0, 1.5, 42);
+      nearBank.receiveShadow = true;
+      riverGroup.add(nearBank);
+
+      const farBank = new THREE.Mesh(bankGeom, pathMaterial);
+      farBank.position.set(0, 1.5, 8);
+      farBank.receiveShadow = true;
+      riverGroup.add(farBank);
+
+      return riverGroup;
+    }
+
+    // --- Tour Boat ---
+    function createTourBoat() {
+      const boat = new THREE.Group();
+
+      // Hull
+      const hullShape = new THREE.Shape();
+      hullShape.moveTo(-6, 0);
+      hullShape.lineTo(-5, -1.5);
+      hullShape.lineTo(5, -1.5);
+      hullShape.lineTo(6, 0);
+      hullShape.lineTo(-6, 0);
+
+      const hullGeom = new THREE.ExtrudeGeometry(hullShape, {
+        depth: 3,
+        bevelEnabled: true,
+        bevelThickness: 0.3,
+        bevelSize: 0.3,
+      });
+      const hull = new THREE.Mesh(hullGeom, boatHullMaterial);
+      hull.rotation.y = Math.PI / 2;
+      hull.position.set(1.5, 0, 0);
+      hull.castShadow = true;
+      boat.add(hull);
+
+      // Deck
+      const deckGeom = new THREE.BoxGeometry(12, 0.3, 3);
+      const deck = new THREE.Mesh(deckGeom, new THREE.MeshStandardMaterial({ color: 0xddd5c0 }));
+      deck.position.y = 0.15;
+      boat.add(deck);
+
+      // Cabin/canopy
+      const cabinGeom = new THREE.BoxGeometry(7, 1.5, 2.5);
+      const cabinMat = new THREE.MeshStandardMaterial({
+        color: 0xf0ece0,
+        transparent: true,
+        opacity: 0.7,
+      });
+      const cabin = new THREE.Mesh(cabinGeom, cabinMat);
+      cabin.position.set(-1, 1.05, 0);
+      cabin.castShadow = true;
+      boat.add(cabin);
+
+      // Cabin roof
+      const roofGeom = new THREE.BoxGeometry(7.5, 0.2, 2.8);
+      const roof = new THREE.Mesh(roofGeom, boatHullMaterial);
+      roof.position.set(-1, 1.9, 0);
+      boat.add(roof);
+
+      // Passengers (colored dots on deck)
+      const passengerColors = [0xff4444, 0xff8800, 0x44aa44, 0x4444ff, 0xffcc00, 0xff44aa, 0x44ccff, 0xaa44ff];
+      for (let i = 0; i < 25; i++) {
+        const pGeom = new THREE.SphereGeometry(0.2, 6, 6);
+        const pMat = new THREE.MeshStandardMaterial({
+          color: passengerColors[i % passengerColors.length],
+        });
+        const p = new THREE.Mesh(pGeom, pMat);
+        p.position.set(
+          2 + Math.random() * 4,
+          0.5,
+          -1 + Math.random() * 2
+        );
+        boat.add(p);
+      }
+
+      // More passengers under canopy
+      for (let i = 0; i < 15; i++) {
+        const pGeom = new THREE.SphereGeometry(0.15, 6, 6);
+        const pMat = new THREE.MeshStandardMaterial({
+          color: passengerColors[i % passengerColors.length],
+        });
+        const p = new THREE.Mesh(pGeom, pMat);
+        p.position.set(
+          -3.5 + Math.random() * 5,
+          0.5,
+          -0.8 + Math.random() * 1.6
+        );
+        boat.add(p);
+      }
+
+      boat.position.set(5, 0.5, 25);
+      boat.rotation.y = -0.15;
+      return boat;
+    }
+
+    // --- Trees ---
+    function createTree(x, y, z, scale = 1) {
+      const tree = new THREE.Group();
+
+      // Trunk
+      const trunkGeom = new THREE.CylinderGeometry(0.2 * scale, 0.3 * scale, 3 * scale, 6);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.9 });
+      const trunk = new THREE.Mesh(trunkGeom, trunkMat);
+      trunk.position.y = 1.5 * scale;
+      trunk.castShadow = true;
+      tree.add(trunk);
+
+      // Foliage (multiple spheres for natural look)
+      const foliageMat = new THREE.MeshStandardMaterial({
+        color: 0x2d7a2d,
+        roughness: 0.8,
+      });
+      const foliagePositions = [
+        [0, 3.5, 0, 1.8],
+        [0.5, 4.2, 0.3, 1.3],
+        [-0.4, 4, -0.3, 1.4],
+        [0, 4.8, 0, 1],
+      ];
+      foliagePositions.forEach(([fx, fy, fz, fr]) => {
+        const fGeom = new THREE.SphereGeometry(fr * scale, 8, 8);
+        const f = new THREE.Mesh(fGeom, foliageMat);
+        f.position.set(fx * scale, fy * scale, fz * scale);
+        f.castShadow = true;
+        tree.add(f);
+      });
+
+      tree.position.set(x, y, z);
+      return tree;
+    }
+
+    function createTreeLine(startX, endX, z, count, yBase = 0) {
+      const group = new THREE.Group();
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1);
+        const x = startX + t * (endX - startX) + (Math.random() - 0.5) * 3;
+        const scale = 0.8 + Math.random() * 0.6;
+        group.add(createTree(x, yBase, z + (Math.random() - 0.5) * 2, scale));
+      }
+      return group;
+    }
+
+    // --- Bridge ---
+    function createBridge(x, z) {
+      const bridge = new THREE.Group();
+
+      // Bridge deck
+      const deckGeom = new THREE.BoxGeometry(8, 1, 34);
+      const deck = new THREE.Mesh(deckGeom, bridgeMaterial);
+      deck.position.set(0, 4, 0);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      bridge.add(deck);
+
+      // Arches
+      for (let i = 0; i < 3; i++) {
+        const archRadius = 4.5;
+        const archGeom = new THREE.TorusGeometry(archRadius, 0.5, 8, 16, Math.PI);
+        const arch = new THREE.Mesh(archGeom, bridgeMaterial);
+        arch.position.set(0, 0, -10 + i * 10);
+        arch.rotation.y = Math.PI / 2;
+        arch.castShadow = true;
+        bridge.add(arch);
+      }
+
+      // Pillars
+      for (let i = 0; i < 4; i++) {
+        const pillarGeom = new THREE.CylinderGeometry(0.6, 0.8, 5, 8);
+        const pillar = new THREE.Mesh(pillarGeom, bridgeMaterial);
+        pillar.position.set(0, 2.5, -15 + i * 10);
+        pillar.castShadow = true;
+        bridge.add(pillar);
+      }
+
+      // Railing
+      const railGeom = new THREE.BoxGeometry(0.15, 1, 34);
+      [-3.5, 3.5].forEach(side => {
+        const rail = new THREE.Mesh(railGeom, bridgeMaterial);
+        rail.position.set(side, 5, 0);
+        bridge.add(rail);
+      });
+
+      // Railing posts
+      for (let i = 0; i < 16; i++) {
+        const postGeom = new THREE.CylinderGeometry(0.08, 0.08, 1, 4);
+        [-3.5, 3.5].forEach(side => {
+          const post = new THREE.Mesh(postGeom, bridgeMaterial);
+          post.position.set(side, 5, -16 + i * 2);
+          bridge.add(post);
+        });
+      }
+
+      bridge.position.set(x, 0, z);
+      return bridge;
+    }
+
+    // --- Ground planes ---
+    function createGround() {
+      const group = new THREE.Group();
+
+      // Near side ground (viewer side)
+      const nearGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 50),
+        grassMaterial
+      );
+      nearGround.rotation.x = -Math.PI / 2;
+      nearGround.position.set(0, 0, 67);
+      nearGround.receiveShadow = true;
+      group.add(nearGround);
+
+      // Far side ground (tower side)
+      const farGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 60),
+        grassMaterial
+      );
+      farGround.rotation.x = -Math.PI / 2;
+      farGround.position.set(0, 0, -25);
+      farGround.receiveShadow = true;
+      group.add(farGround);
+
+      // Paths along riverbanks
+      const pathNear = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 4),
+        pathMaterial
+      );
+      pathNear.rotation.x = -Math.PI / 2;
+      pathNear.position.set(0, 0.05, 45);
+      pathNear.receiveShadow = true;
+      group.add(pathNear);
+
+      const pathFar = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 4),
+        pathMaterial
+      );
+      pathFar.rotation.x = -Math.PI / 2;
+      pathFar.position.set(0, 0.05, 5);
+      pathFar.receiveShadow = true;
+      group.add(pathFar);
+
+      return group;
+    }
+
+    // --- Moored boats along banks ---
+    function createMooredBoats() {
+      const group = new THREE.Group();
+      const boatColor = new THREE.MeshStandardMaterial({ color: 0xd4c8a8, roughness: 0.5 });
+
+      const positions = [
+        [-40, 0.3, 38], [-28, 0.3, 38], [-15, 0.3, 38],
+        [25, 0.3, 38], [40, 0.3, 38],
+        [-35, 0.3, 12], [-20, 0.3, 12], [30, 0.3, 12], [45, 0.3, 12],
+      ];
+
+      positions.forEach(([x, y, z]) => {
+        const barge = new THREE.Group();
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(8, 1, 2.5),
+          boatColor
+        );
+        hull.position.y = 0;
+        hull.castShadow = true;
+        barge.add(hull);
+
+        // Small cabin
+        const cab = new THREE.Mesh(
+          new THREE.BoxGeometry(3, 1.2, 2),
+          new THREE.MeshStandardMaterial({ color: 0xe8dcc8 })
+        );
+        cab.position.set(-1, 0.85, 0);
+        barge.add(cab);
+
+        barge.position.set(x, y, z);
+        barge.rotation.y = (Math.random() - 0.5) * 0.3;
+        group.add(barge);
+      });
+
+      return group;
+    }
+
+    // --- Wake/ripples behind boat ---
+    function createWake(boat) {
+      const wakeGeom = new THREE.PlaneGeometry(15, 6, 20, 5);
+      const wakeMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.3,
+        side: THREE.DoubleSide,
+      });
+      const wake = new THREE.Mesh(wakeGeom, wakeMat);
+      wake.rotation.x = -Math.PI / 2;
+      wake.position.set(-10, 0.2, 0);
+      boat.add(wake);
+      return wake;
+    }
+
+    // --- Clouds ---
+    function createClouds() {
+      const group = new THREE.Group();
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.8,
+      });
+
+      const cloudPositions = [
+        [-60, 70, -50], [30, 80, -70], [80, 65, -30],
+        [-40, 75, 20], [60, 72, 40], [-80, 68, -20],
+      ];
+
+      cloudPositions.forEach(([x, y, z]) => {
+        const cloud = new THREE.Group();
+        for (let i = 0; i < 5; i++) {
+          const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(3 + Math.random() * 4, 8, 8),
+            cloudMat
+          );
+          puff.position.set(
+            (Math.random() - 0.5) * 10,
+            (Math.random() - 0.5) * 2,
+            (Math.random() - 0.5) * 4
+          );
+          puff.scale.y = 0.4;
+          cloud.add(puff);
+        }
+        cloud.position.set(x, y, z);
+        group.add(cloud);
+      });
+
+      return group;
+    }
+
+    // --- Build scene ---
+    const eiffelTower = createEiffelTower();
+    scene.add(eiffelTower);
+
+    scene.add(createRiver());
+    scene.add(createGround());
+
+    const tourBoat = createTourBoat();
+    scene.add(tourBoat);
+    const wake = createWake(tourBoat);
+
+    scene.add(createMooredBoats());
+
+    // Tree lines along both banks
+    scene.add(createTreeLine(-80, 80, 6, 25, 0));   // Far bank trees
+    scene.add(createTreeLine(-80, 80, 48, 20, 0));   // Near bank trees
+
+    // Bridge to the left (as seen in the photo)
+    scene.add(createBridge(-50, 25));
+
+    scene.add(createClouds());
+
+    // --- Sun glow ---
+    const sunGeom = new THREE.SphereGeometry(5, 16, 16);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xffffcc });
+    const sun = new THREE.Mesh(sunGeom, sunMat);
+    sun.position.set(50, 80, -80);
+    scene.add(sun);
+
+    // Remove loading
+    document.getElementById('loading').style.display = 'none';
+
+    // --- Animation ---
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsed = clock.getElapsedTime();
+
+      // Animate water
+      const waterMesh = scene.children.find(c =>
+        c.children && c.children[0] && c.children[0].material === waterMaterial
+      );
+      if (waterMesh) {
+        const river = waterMesh.children[0];
+        const positions = river.geometry.attributes.position;
+        for (let i = 0; i < positions.count; i++) {
+          const x = positions.getX(i);
+          const z = positions.getZ(i);
+          positions.setZ(i, Math.sin(x * 0.3 + elapsed * 1.5) * 0.15 + Math.cos(z * 0.5 + elapsed) * 0.1);
+        }
+        positions.needsUpdate = true;
+      }
+
+      // Boat gentle movement
+      tourBoat.position.x = 5 + Math.sin(elapsed * 0.3) * 2;
+      tourBoat.rotation.z = Math.sin(elapsed * 0.8) * 0.01;
+      tourBoat.position.y = 0.5 + Math.sin(elapsed * 1.2) * 0.08;
+
+      // Slow cloud drift
+      scene.children.forEach(child => {
+        if (child.children && child.children.length > 0 && child.children[0].children) {
+          child.children.forEach(cloud => {
+            if (cloud.position.y > 60) {
+              cloud.position.x += 0.005;
+              if (cloud.position.x > 120) cloud.position.x = -120;
+            }
+          });
+        }
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
