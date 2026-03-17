@@ -6,6 +6,7 @@ import NoteEditor from "./components/NoteEditor";
 import NotePreview from "./components/NotePreview";
 import AIPanel from "./components/AIPanel";
 import SettingsModal from "./components/SettingsModal";
+import ImageTo3DViewer from "./components/ImageTo3DViewer";
 import type { ViewMode, AppSettings } from "./types";
 
 const SETTINGS_KEY = "obsidian-web-settings";
@@ -43,6 +44,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>("split");
   const [aiOpen, setAiOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [viewer3DOpen, setViewer3DOpen] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
 
   const handleSaveSettings = (newSettings: AppSettings) => {
@@ -90,6 +92,7 @@ export default function App() {
         onToggleAI={() => setAiOpen((v) => !v)}
         aiOpen={aiOpen}
         onToggleSettings={() => setSettingsOpen(true)}
+        onToggle3D={() => setViewer3DOpen(true)}
       />
 
       <div className="app-body">
@@ -147,6 +150,13 @@ export default function App() {
           settings={settings}
           onSave={handleSaveSettings}
           onClose={() => setSettingsOpen(false)}
+        />
+      )}
+
+      {viewer3DOpen && (
+        <ImageTo3DViewer
+          settings={settings}
+          onClose={() => setViewer3DOpen(false)}
         />
       )}
     </div>
